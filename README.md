@@ -45,5 +45,5 @@ Consideraciones
 
 Licencia
 --------
-Incluye aquí la licencia que corresponda (por ejemplo MIT).
+Licencia MIT.
 

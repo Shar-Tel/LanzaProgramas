@@ -9,42 +9,67 @@ script usando lxterminal. Muestra mensajes de estado y captura errores.
 Autor: Ximo León
 """
 
-import csv  # Para leer archivos CSV
+import csv
 import inspect
-import os  # Para obtener información del sistema y del propio script
-import sys  # Para interactuar con el sistema y manejar la salida del programa  
-import time  # Para pausas temporales
-from subprocess import Popen  # Para lanzar nuevos procesos
+import os
+import sys
+import time
+from subprocess import Popen
 
-import psutil  # Librería para interactuar con los procesos del sistema
+import psutil
 
-programas = []
-# Lee el archivo 'programas.txt' y almacena los nombres de los programas en la lista 'programas'
+# Lista para almacenar los nombres de los programas a monitorizar
+programas_lista = []
+
+# Carga los programas desde el archivo CSV 'programas.txt'
+# Se espera que contenga nombres de programas separados por comas
 with open('programas.txt') as csv_file:
     csv_reader = csv.reader(csv_file, delimiter=',')
     for row in csv_reader:
-        programas = row  # Se asume que solo hay una fila con los nombres de los programas
+        # Cada fila contiene la lista de programas a supervisar
+        programas_lista = row
+    print(f"Programas a monitorizar: {programas_lista}")
 
 def main():
+    """
+    Función principal que monitoriza continuamente si los programas están ejecutándose.
+    Si alguno se ha detenido, lo relanza automáticamente.
+    """
     try:
-        # Obtiene el directorio donde está el script actual
-        directorio = os.path.dirname(os.path.abspath(inspect.getfile(inspect.currentframe())))
-        while True:  # Bucle infinito
-            for p in programas:  # Recorre cada programa de la lista
+        # Obtiene el directorio donde está el script actual para lanzar los programas desde ahí
+        script_dir = os.path.dirname(
+            os.path.abspath(inspect.getfile(inspect.currentframe()))
+        )
+        
+        # Bucle infinito que verifica continuamente el estado de los programas
+        while True:
+            # Itera sobre cada programa de la lista
+            for programa in programas_lista:
                 try:
-                    p=p.strip()  # Elimina espacios en blanco al inicio y al final del nombre del programa
+                    # Elimina espacios en blanco del nombre del programa
+                    programa = programa.strip()
+
                     # Verifica si el programa no está en la lista de procesos activos
-                    if not p in (p.name() for p in psutil.process_iter()):
-                        print(p + " apagado")  # Informa que el programa está apagado
-                        # Intenta lanzar el programa usando lxterminal (comando de Linux)
-                        Popen([f'lxterminal -e ./{p}'], cwd=directorio, shell=True)
+                    if not programa in (proc.name() for proc in psutil.process_iter()):
+                        print(f"{programa} apagado")
+
+                        # Lanza el programa usando lxterminal en el directorio del script
+                        Popen(
+                            [f'lxterminal -e ./{programa}'],
+                            cwd=script_dir,
+                            shell=True
+                        )
                 except Exception as e:  # noqa: BLE001
-                    print(f"Error al intentar lanzar {p}: {e}")  # Muestra cualquier error que ocurra al intentar lanzar el programa
-                time.sleep(10)  # Espera 10 segundos antes de volver a comprobar
+                    # Captura y muestra cualquier error durante el lanzamiento del programa
+                    print(f"Error al intentar lanzar {programa}: {e}")
+                
+                # Espera 10 segundos antes de la siguiente verificación
+                time.sleep(10)
 
     except KeyboardInterrupt:
-        # Sale del programa si se recibe una interrupción de teclado (Ctrl+C)
+        # Permite salir del programa presionando Ctrl+C
         sys.exit()
 
+
 if __name__ == "__main__":
-    main()  # Llama a la función principal si el script se ejecuta directamente
+    main()
